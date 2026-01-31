@@ -1,0 +1,779 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#0b1220" />
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Fahrbericht">
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <title>Fahrbericht & Spesen</title>
+
+  <style>
+    :root{
+      --bg:#0b1220; --card:#111a2e; --muted:#a9b8d6; --text:#eef3ff;
+      --line:rgba(255,255,255,.10); --accent:#4aa3ff; --danger:#ff5d5d;
+      --input:#0c1326;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+      background:linear-gradient(180deg,#070b14,var(--bg));
+      color:var(--text);
+    }
+    header{
+      position:sticky; top:0; z-index:20;
+      backdrop-filter: blur(10px);
+      background: rgba(7,11,20,.78);
+      border-bottom:1px solid rgba(255,255,255,.08);
+      padding:14px 16px 12px;
+    }
+    .headrow{display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap}
+    .brand{display:flex; gap:12px; align-items:center; min-width:260px}
+    .logo{
+      width:44px; height:44px; border-radius:12px;
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.10);
+      display:flex; align-items:center; justify-content:center;
+      overflow:hidden;
+    }
+    .logo img{width:100%; height:100%; object-fit:contain; display:block}
+    h1{margin:0; font-size:20px; letter-spacing:.2px}
+    .sub{margin:6px 0 0; color:var(--muted); font-size:13px}
+
+    .wrap{max-width:1040px; margin:0 auto; padding:14px 16px 110px}
+    .grid{display:grid; gap:12px; grid-template-columns:repeat(12,1fr)}
+    .card{
+      background:rgba(17,26,46,.92);
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:18px;
+      padding:14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    }
+    .col-12{grid-column:span 12}
+    .col-6{grid-column:span 6}
+    .col-4{grid-column:span 4}
+    .col-3{grid-column:span 3}
+    .col-2{grid-column:span 2}
+    @media (max-width:860px){ .col-6,.col-4,.col-3,.col-2{grid-column:span 12} }
+
+    label{display:block; font-size:13px; color:var(--muted); margin:0 0 7px}
+    input, select, textarea{
+      width:100%;
+      background:var(--input);
+      color:var(--text);
+      border:1px solid rgba(255,255,255,.10);
+      border-radius:14px;
+      padding:14px 14px;
+      outline:none;
+      font-size:18px;
+    }
+    textarea{min-height:110px; resize:vertical}
+
+    .btns{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+    button{
+      border:0;
+      border-radius:14px;
+      padding:14px 16px;
+      color:var(--text);
+      background: rgba(74,163,255,.18);
+      border:1px solid rgba(74,163,255,.35);
+      cursor:pointer;
+      font-weight:800;
+      font-size:16px;
+    }
+    button:hover{filter:brightness(1.08)}
+    .ghost{background:transparent; border:1px solid rgba(255,255,255,.14)}
+    .danger{background: rgba(255,93,93,.14); border:1px solid rgba(255,93,93,.35)}
+    .pill{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:6px 12px; border-radius:999px;
+      background: rgba(255,255,255,.07);
+      border:1px solid rgba(255,255,255,.10);
+      font-size:13px;
+      color:var(--text);
+      white-space:nowrap;
+    }
+    .row{display:flex; gap:10px; flex-wrap:wrap}
+    .right{text-align:right}
+    table{width:100%; border-collapse:collapse; font-size:15px}
+    th, td{padding:12px 8px; border-bottom:1px solid rgba(255,255,255,.08); vertical-align:top}
+    th{color:var(--muted); font-weight:800; text-align:left}
+    .split{display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:space-between}
+
+    .tabs{display:flex; gap:10px; flex-wrap:wrap}
+    .tab{
+      padding:10px 12px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      cursor:pointer;
+      user-select:none;
+      font-weight:800;
+    }
+    .tab.active{
+      border:1px solid rgba(74,163,255,.55);
+      background: rgba(74,163,255,.18);
+    }
+    .hide{display:none !important}
+
+    /* PRINT / PDF */
+    @media print{
+      header, .no-print{display:none !important}
+      body{background:#fff; color:#000}
+      .wrap{padding:0}
+      .card{box-shadow:none; border:1px solid #ddd; background:#fff}
+      input, select, textarea{border:1px solid #ddd; color:#000; background:#fff; font-size:14px; padding:8px}
+      .pill{border:1px solid #bbb; background:#f3f3f3; color:#000}
+      th{color:#444}
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="headrow">
+    <div class="brand">
+      <div class="logo" title="Firmenlogo">
+        <img id="logoImg" alt="Logo" />
+      </div>
+      <div>
+        <h1>Fahrbericht & Spesen</h1>
+        <div class="sub">Archiv • Export • PDF • große Eingaben</div>
+      </div>
+    </div>
+
+    <div class="tabs no-print">
+      <div class="tab active" id="tabForm">Formular</div>
+      <div class="tab" id="tabArchiv">Archiv</div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- FORMULAR -->
+  <div id="viewForm">
+    <div class="grid">
+      <!-- BASIS -->
+      <div class="card col-12">
+        <div class="grid">
+          <div class="col-3">
+            <label>Datum</label>
+            <input id="datum" type="date" />
+          </div>
+          <div class="col-3">
+            <label>Wochentag</label>
+            <input id="wochentag" type="text" disabled />
+          </div>
+          <div class="col-3">
+            <label>Fahrer</label>
+            <input id="fahrer" type="text" placeholder="David Timmer" />
+          </div>
+          <div class="col-3">
+            <label>Firma</label>
+            <input id="firma" type="text" placeholder="z.B. Mettenhof GmbH" />
+          </div>
+
+          <div class="col-6">
+            <label>Route (Start → Ziel)</label>
+            <input id="route" type="text" placeholder="z.B. Geldern → Aurich" />
+          </div>
+          <div class="col-2">
+            <label>Kilometer</label>
+            <input id="km" type="number" inputmode="numeric" placeholder="0" />
+          </div>
+          <div class="col-2">
+            <label>Arbeitszeit (h)</label>
+            <input id="stunden" type="number" inputmode="decimal" placeholder="0" />
+          </div>
+          <div class="col-2">
+            <label>Übernachtung</label>
+            <select id="overnight">
+              <option value="nein">Nein</option>
+              <option value="ja">Ja</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- WARE -->
+      <div class="card col-12">
+        <div class="split">
+          <div>
+            <div class="pill">Ware hinzufügen</div>
+            <div style="height:10px"></div>
+            <div class="row">
+              <div style="min-width:280px; flex:1">
+                <label>Ware (Dropdown)</label>
+                <select id="wareSelect"></select>
+              </div>
+              <div style="min-width:170px">
+                <label>Menge (kg)</label>
+                <input id="kgInput" type="number" inputmode="numeric" placeholder="z.B. 26000" />
+              </div>
+              <div style="min-width:220px; flex:1">
+                <label>Lade-/Entladestelle</label>
+                <input id="ortInput" type="text" placeholder="z.B. Magdeburg / Heijen" />
+              </div>
+              <div style="align-self:end" class="no-print">
+                <button id="addBtn">+ Hinzufügen</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="no-print btns">
+            <button class="ghost" id="saveDraftBtn">Zwischenspeichern</button>
+            <button class="ghost" id="loadDraftBtn">Zwischenstand laden</button>
+            <button id="printBtn">Drucken / PDF</button>
+            <button class="danger" id="resetBtn">Alles löschen</button>
+          </div>
+        </div>
+
+        <div style="margin-top:14px">
+          <table id="warenTable">
+            <thead>
+              <tr>
+                <th style="width:42%">Ware</th>
+                <th>Ort</th>
+                <th class="right">kg</th>
+                <th class="no-print" style="width:110px"></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+            <tfoot>
+              <tr>
+                <th colspan="2">Summe</th>
+                <th class="right" id="kgSum">0</th>
+                <th class="no-print"></th>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- SPESEN -->
+      <div class="card col-12">
+        <div class="grid">
+          <div class="col-4">
+            <label>Spesen ohne Übernachtung (€)</label>
+            <input id="speseTag" type="number" inputmode="decimal" value="14" />
+          </div>
+          <div class="col-4">
+            <label>Spesen mit Übernachtung (€)</label>
+            <input id="speseNacht" type="number" inputmode="decimal" value="28" />
+          </div>
+          <div class="col-4">
+            <label>Ergebnis Spesen (€)</label>
+            <input id="spesenResult" type="text" disabled />
+          </div>
+
+          <div class="col-12">
+            <label>Notizen</label>
+            <textarea id="notizen" placeholder="z.B. Wartezeit, Besonderheiten, GMP, Lademittel, …"></textarea>
+          </div>
+
+          <div class="col-12">
+            <div class="split">
+              <div class="no-print" style="color:var(--muted); font-size:13px">
+                Tipp: Drucken → „Als PDF sichern“.
+              </div>
+              <div class="pill">
+                Gesamt: <strong><span id="summaryText">—</span></strong>
+              </div>
+            </div>
+
+            <div class="no-print" style="height:10px"></div>
+
+            <div class="no-print btns">
+              <button id="archiveSaveBtn">✅ In Archiv speichern</button>
+              <span class="pill" id="archiveHint">Archiv: — Einträge</span>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ARCHIV -->
+  <div id="viewArchiv" class="hide">
+    <div class="grid">
+      <div class="card col-12">
+        <div class="split">
+          <div>
+            <h2 style="margin:0 0 6px; font-size:18px">Archiv</h2>
+            <div style="color:var(--muted); font-size:13px">
+              Tippe auf „Laden“, um einen Eintrag ins Formular zu holen.
+            </div>
+          </div>
+          <div class="no-print btns">
+            <button class="ghost" id="exportCsvBtn">Export CSV</button>
+            <button class="danger" id="clearArchivBtn">Archiv leeren</button>
+          </div>
+        </div>
+
+        <div style="margin-top:14px; overflow:auto">
+          <table id="archivTable">
+            <thead>
+              <tr>
+                <th>Datum</th>
+                <th>Firma</th>
+                <th>Route</th>
+                <th class="right">kg</th>
+                <th class="right">km</th>
+                <th class="right">Spesen</th>
+                <th class="no-print" style="width:220px"></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div style="margin-top:10px" class="pill">
+          Export enthält alle Einträge (CSV). Öffnet super in Numbers/Excel.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ---------- PWA: ServiceWorker ----------
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(()=>{});
+    });
+  }
+
+  // ---------- Logo: wenn logo.png existiert, anzeigen ----------
+  (function initLogo(){
+    const img = document.getElementById("logoImg");
+    img.src = "./logo.png";
+    img.onerror = () => { img.style.display = "none"; };
+  })();
+
+  // ---------- Warenliste ----------
+  const WAREN = [
+    "Futterweizen","Weizen","Brotweizen","Durum",
+    "Gerste","Futtergerste","Sommergerste","Wintergerste",
+    "Roggen","Triticale","Hafer",
+    "Mais","Körnermais","Silomais",
+    "Weizenkleie","Weizenfutter","Weizenmehl",
+    "Maismehl","Maisgrieß",
+    "Raps","Rapsschrot","Rapskuchen","Rapsöl",
+    "Sonnenblume","Sonnenblumenschrot","Sonnenblumenkuchen",
+    "Soja","Sojaschrot","Sojakuchen","Sojaöl",
+    "Leinsaat","Leinkuchen",
+    "Rübenschnitzel (Pellets)","Zuckerrübenschnitzel",
+    "DDGS","CGF","Glutenfutter","Melasse","Biertreber",
+    "Futtermittelpellets","SB-Pellets","Strohpellets","Holzpellets",
+    "Putenfutter","Hähnchenfutter","Legehennenfutter",
+    "Schweinefutter","Rinderfutter","Kälberfutter","Mineralfutter","Premix",
+    "Futterkalk","Salz",
+    "Getreideschrot (Mix)","Schrot (allgemein)",
+    "Luzerne","Gras-/Luzernepellets"
+  ];
+
+  const state = { items: [] }; // Warenpositionen
+  const $ = id => document.getElementById(id);
+  const wareSelect = $("wareSelect");
+  const tbody = $("warenTable").querySelector("tbody");
+  const archivBody = $("archivTable").querySelector("tbody");
+
+  const WEEKDAYS = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
+
+  function fillWaren(){
+    wareSelect.innerHTML = "";
+    const opt0 = document.createElement("option");
+    opt0.value = "";
+    opt0.textContent = "— Ware auswählen —";
+    wareSelect.appendChild(opt0);
+    WAREN.forEach(w=>{
+      const o=document.createElement("option");
+      o.value=w; o.textContent=w;
+      wareSelect.appendChild(o);
+    });
+  }
+
+  function updateWeekday(){
+    const v = $("datum").value;
+    if(!v){ $("wochentag").value=""; return; }
+    const d = new Date(v + "T00:00:00");
+    $("wochentag").value = WEEKDAYS[d.getDay()];
+  }
+
+  function formatNumber(v){
+    const n = Number(v || 0);
+    if(!isFinite(n)) return "0";
+    return n.toLocaleString("de-DE");
+  }
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  function kgSum(){
+    return state.items.reduce((a,b)=>a+Number(b.kg||0),0);
+  }
+
+  function renderWaren(){
+    tbody.innerHTML = "";
+    state.items.forEach((it, idx)=>{
+      const tr = document.createElement("tr");
+
+      const tdW = document.createElement("td");
+      tdW.innerHTML = `<span class="pill">${escapeHtml(it.ware)}</span>`;
+
+      const tdO = document.createElement("td");
+      tdO.textContent = it.ort || "";
+
+      const tdK = document.createElement("td");
+      tdK.className = "right";
+      tdK.textContent = formatNumber(it.kg);
+
+      const tdA = document.createElement("td");
+      tdA.className = "no-print right";
+      const del = document.createElement("button");
+      del.className = "danger";
+      del.textContent = "Löschen";
+      del.style.padding = "10px 12px";
+      del.onclick = ()=>{ state.items.splice(idx,1); calcAll(); };
+      tdA.appendChild(del);
+
+      tr.appendChild(tdW);
+      tr.appendChild(tdO);
+      tr.appendChild(tdK);
+      tr.appendChild(tdA);
+      tbody.appendChild(tr);
+    });
+
+    $("kgSum").textContent = formatNumber(kgSum());
+  }
+
+  function calcSpesenValue(){
+    const overnight = $("overnight").value;
+    const tag = Number($("speseTag").value || 0);
+    const nacht = Number($("speseNacht").value || 0);
+    return overnight === "ja" ? nacht : tag;
+  }
+
+  function calcSpesen(){
+    const res = calcSpesenValue();
+    $("spesenResult").value = res.toFixed(2).replace(".", ",");
+  }
+
+  function calcSummary(){
+    $("summaryText").textContent =
+      `${formatNumber(kgSum())} kg • ${formatNumber($("km").value)} km • ${formatNumber($("stunden").value)} h`;
+  }
+
+  function calcAll(){
+    calcSpesen();
+    renderWaren();
+    calcSummary();
+    updateArchivHint();
+  }
+
+  $("addBtn").addEventListener("click", ()=>{
+    const ware = wareSelect.value;
+    const kg = $("kgInput").value;
+    const ort = $("ortInput").value.trim();
+
+    if(!ware){ alert("Bitte Ware auswählen 🙂"); return; }
+    if(!kg || Number(kg) <= 0){ alert("Bitte Menge (kg) eingeben 🙂"); return; }
+
+    state.items.push({ ware, kg:Number(kg), ort });
+    $("kgInput").value = "";
+    $("ortInput").value = "";
+    wareSelect.value = "";
+    calcAll();
+  });
+
+  // ---------- Draft speichern/laden (Zwischenstand) ----------
+  const DRAFT_KEY = "fahrbericht_v3_draft";
+  function getFormData(){
+    return {
+      datum: $("datum").value,
+      fahrer: $("fahrer").value,
+      firma: $("firma").value,
+      route: $("route").value,
+      km: $("km").value,
+      stunden: $("stunden").value,
+      overnight: $("overnight").value,
+      speseTag: $("speseTag").value,
+      speseNacht: $("speseNacht").value,
+      notizen: $("notizen").value,
+      items: state.items
+    };
+  }
+  function setFormData(d){
+    $("datum").value = d.datum || "";
+    updateWeekday();
+    $("fahrer").value = d.fahrer || "";
+    $("firma").value = d.firma || "";
+    $("route").value = d.route || "";
+    $("km").value = d.km || "";
+    $("stunden").value = d.stunden || "";
+    $("overnight").value = d.overnight || "nein";
+    $("speseTag").value = d.speseTag ?? "14";
+    $("speseNacht").value = d.speseNacht ?? "28";
+    $("notizen").value = d.notizen || "";
+    state.items = Array.isArray(d.items) ? d.items : [];
+    calcAll();
+  }
+
+  $("saveDraftBtn").addEventListener("click", ()=>{
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(getFormData()));
+    alert("Zwischenstand gespeichert ✅");
+  });
+
+  $("loadDraftBtn").addEventListener("click", ()=>{
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if(!raw){ alert("Kein Zwischenstand vorhanden."); return; }
+    setFormData(JSON.parse(raw));
+    alert("Zwischenstand geladen ✅");
+  });
+
+  $("resetBtn").addEventListener("click", ()=>{
+    if(!confirm("Wirklich alles löschen?")) return;
+    localStorage.removeItem(DRAFT_KEY);
+    setFormData({ items: [] });
+  });
+
+  $("printBtn").addEventListener("click", ()=> window.print());
+
+  // ---------- ARCHIV (mehrere Fahrten) ----------
+  const ARCHIV_KEY = "fahrbericht_v3_archiv";
+
+  function loadArchiv(){
+    try{
+      return JSON.parse(localStorage.getItem(ARCHIV_KEY) || "[]");
+    }catch{
+      return [];
+    }
+  }
+  function saveArchiv(arr){
+    localStorage.setItem(ARCHIV_KEY, JSON.stringify(arr));
+  }
+
+  function updateArchivHint(){
+    const arr = loadArchiv();
+    $("archiveHint").textContent = `Archiv: ${arr.length} Einträge`;
+  }
+
+  function archivAdd(){
+    const entry = getFormData();
+    // Minimal valid check
+    if(!entry.datum) { alert("Bitte Datum setzen 🙂"); return; }
+    if(entry.items.length === 0) { alert("Bitte mindestens eine Ware hinzufügen 🙂"); return; }
+
+    const id = crypto?.randomUUID ? crypto.randomUUID() : String(Date.now()) + "-" + Math.random().toString(16).slice(2);
+    const sp = calcSpesenValue();
+    const kg = kgSum();
+
+    const arr = loadArchiv();
+    arr.unshift({
+      id,
+      createdAt: new Date().toISOString(),
+      datum: entry.datum,
+      fahrer: entry.fahrer,
+      firma: entry.firma,
+      route: entry.route,
+      km: Number(entry.km||0),
+      stunden: Number(entry.stunden||0),
+      overnight: entry.overnight,
+      spesen: Number(sp||0),
+      kgSum: Number(kg||0),
+      notizen: entry.notizen,
+      items: entry.items
+    });
+    saveArchiv(arr);
+    updateArchivHint();
+    renderArchiv();
+    alert("Im Archiv gespeichert ✅");
+  }
+
+  function renderArchiv(){
+    const arr = loadArchiv();
+    archivBody.innerHTML = "";
+
+    if(arr.length === 0){
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 7;
+      td.style.color = "var(--muted)";
+      td.textContent = "Noch keine Einträge im Archiv.";
+      tr.appendChild(td);
+      archivBody.appendChild(tr);
+      return;
+    }
+
+    arr.forEach(e=>{
+      const tr = document.createElement("tr");
+
+      const tdD = document.createElement("td");
+      tdD.textContent = e.datum || "";
+
+      const tdF = document.createElement("td");
+      tdF.textContent = e.firma || "";
+
+      const tdR = document.createElement("td");
+      tdR.textContent = e.route || "";
+
+      const tdKg = document.createElement("td");
+      tdKg.className = "right";
+      tdKg.textContent = formatNumber(e.kgSum);
+
+      const tdKm = document.createElement("td");
+      tdKm.className = "right";
+      tdKm.textContent = formatNumber(e.km);
+
+      const tdSp = document.createElement("td");
+      tdSp.className = "right";
+      tdSp.textContent = (Number(e.spesen||0)).toFixed(2).replace(".", ",");
+
+      const tdA = document.createElement("td");
+      tdA.className = "no-print right";
+
+      const loadBtn = document.createElement("button");
+      loadBtn.className = "ghost";
+      loadBtn.textContent = "Laden";
+      loadBtn.style.padding = "10px 12px";
+      loadBtn.onclick = ()=>{
+        setFormData(e);
+        showForm();
+        window.scrollTo({top:0, behavior:"smooth"});
+      };
+
+      const delBtn = document.createElement("button");
+      delBtn.className = "danger";
+      delBtn.textContent = "Löschen";
+      delBtn.style.padding = "10px 12px";
+      delBtn.style.marginLeft = "8px";
+      delBtn.onclick = ()=>{
+        if(!confirm("Eintrag wirklich löschen?")) return;
+        const arr2 = loadArchiv().filter(x=>x.id !== e.id);
+        saveArchiv(arr2);
+        renderArchiv();
+        updateArchivHint();
+      };
+
+      tdA.appendChild(loadBtn);
+      tdA.appendChild(delBtn);
+
+      tr.appendChild(tdD);
+      tr.appendChild(tdF);
+      tr.appendChild(tdR);
+      tr.appendChild(tdKg);
+      tr.appendChild(tdKm);
+      tr.appendChild(tdSp);
+      tr.appendChild(tdA);
+
+      archivBody.appendChild(tr);
+    });
+  }
+
+  function exportCsv(){
+    const arr = loadArchiv();
+    if(arr.length === 0){ alert("Archiv ist leer."); return; }
+
+    const header = [
+      "datum","fahrer","firma","route","km","stunden","overnight","spesen","kg_summe","notizen","waren_positionen"
+    ];
+
+    const rows = arr.map(e=>{
+      const waren = (e.items||[])
+        .map(it => `${it.ware} (${it.kg}kg${it.ort?`, ${it.ort}`:""})`)
+        .join(" | ");
+      return [
+        e.datum||"",
+        e.fahrer||"",
+        e.firma||"",
+        e.route||"",
+        String(e.km||0),
+        String(e.stunden||0),
+        e.overnight||"",
+        (Number(e.spesen||0)).toFixed(2).replace(".", ","),
+        String(e.kgSum||0),
+        (e.notizen||"").replace(/\n/g," "),
+        waren
+      ].map(csvEscape).join(";");
+    });
+
+    const csv = header.join(";") + "\n" + rows.join("\n");
+    const blob = new Blob([csv], {type:"text/csv;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    const stamp = new Date().toISOString().slice(0,10);
+    a.href = url;
+    a.download = `fahrbericht_archiv_${stamp}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function csvEscape(s){
+    const str = String(s ?? "");
+    if(/[;"\n]/.test(str)) return `"${str.replace(/"/g,'""')}"`;
+    return str;
+  }
+
+  $("archiveSaveBtn").addEventListener("click", archivAdd);
+  $("exportCsvBtn").addEventListener("click", exportCsv);
+
+  $("clearArchivBtn").addEventListener("click", ()=>{
+    if(!confirm("Archiv wirklich komplett leeren?")) return;
+    localStorage.removeItem(ARCHIV_KEY);
+    renderArchiv();
+    updateArchivHint();
+  });
+
+  // ---------- Tabs ----------
+  const tabForm = $("tabForm");
+  const tabArchiv = $("tabArchiv");
+  const viewForm = $("viewForm");
+  const viewArchiv = $("viewArchiv");
+
+  function showForm(){
+    tabForm.classList.add("active");
+    tabArchiv.classList.remove("active");
+    viewForm.classList.remove("hide");
+    viewArchiv.classList.add("hide");
+  }
+  function showArchiv(){
+    tabArchiv.classList.add("active");
+    tabForm.classList.remove("active");
+    viewArchiv.classList.remove("hide");
+    viewForm.classList.add("hide");
+    renderArchiv();
+  }
+  tabForm.addEventListener("click", showForm);
+  tabArchiv.addEventListener("click", showArchiv);
+
+  // ---------- Reaktionen ----------
+  ["datum","overnight","speseTag","speseNacht","km","stunden"].forEach(id=>{
+    $(id).addEventListener("input", ()=>{
+      if(id==="datum") updateWeekday();
+      calcAll();
+    });
+    $(id).addEventListener("change", ()=>{
+      if(id==="datum") updateWeekday();
+      calcAll();
+    });
+  });
+
+  // ---------- Init ----------
+  fillWaren();
+  const today = new Date();
+  const iso = new Date(today.getTime() - today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  $("datum").value = iso;
+  updateWeekday();
+  calcAll();
+  renderArchiv();
+</script>
+</body>
+</html>
